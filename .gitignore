@@ -1,0 +1,37 @@
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+
+# Data
+data/
+datasets/
+*.zip
+
+# Model checkpoints
+checkpoints/
+training_outputs/
+*.ckpt
+*.ckpt.*
+*.pth
+*.pt
+
+# TensorFlow outputs
+events.out.tfevents.*
+checkpoint
+
+# Colab and notebook temporary files
+.ipynb_checkpoints/
+
+# Credentials
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+
+# Local system
+.DS_Store
+Thumbs.db
