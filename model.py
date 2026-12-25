@@ -2,6 +2,9 @@ import tensorflow.compat.v1 as tf
 tf.disable_v2_behavior()
 import tfHelpers
 import helpers
+import os
+from attention_fusion import attention_fusion
+
 #Define the the model class, this contains our network definition. Quite similar to the first project.
 class Model:
     generatorOutputs = None
@@ -320,8 +323,39 @@ class Model:
                     pooledSecondaryOutput = tf.concat([tmpSecondary[:,0], pooledSecondaryOutput], axis = -1) #should now have twice the nb of channels
                 #If we pool all the results (default mode), we simply use the user defined pooling operation to collapse the dimension with the different image number.
                 else:
-                    pooledGeneratorOutput = tfHelpers.pooling(self.pooling_type, tmpOutputs, self.dynamic_batch_size)
-                    pooledSecondaryOutput = tfHelpers.pooling(self.pooling_type, tmpSecondary, self.dynamic_batch_size)
+                    fusion_mode = os.environ.get("SVBRDF_FUSION", "max").lower()
+
+                    if fusion_mode == "attention":
+                        print("Using ATTENTION fusion")
+
+                        pooledGeneratorOutput, spatialAttentionWeights = attention_fusion(
+                            tmpOutputs,
+                            scope="spatial_attention"
+                        )
+                        pooledSecondaryOutput, globalAttentionWeights = attention_fusion(
+                            tmpSecondary,
+                            scope="global_attention"
+                        )
+
+                        self.spatialAttentionWeights = spatialAttentionWeights
+                        self.globalAttentionWeights = globalAttentionWeights
+
+                    elif fusion_mode == "max":
+                        print("Using original MAX pooling")
+
+                        pooledGeneratorOutput = tfHelpers.pooling(
+                            self.pooling_type,
+                            tmpOutputs,
+                            self.dynamic_batch_size
+                        )
+                        pooledSecondaryOutput = tfHelpers.pooling(
+                            self.pooling_type,
+                            tmpSecondary,
+                            self.dynamic_batch_size
+                        )
+
+                    else:
+                        raise ValueError("Unknown SVBRDF_FUSION: " + fusion_mode)
             
             #Create the final convolutions to process the pooled features and output the maps
             partialOutput = self.__createLastConvs(pooledGeneratorOutput, pooledSecondaryOutput, self.last_convolutions_channels, self.generatorOutputChannels)
